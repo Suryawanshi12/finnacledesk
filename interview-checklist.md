@@ -37,26 +37,32 @@ For each question, write two or three sentences in your own words, with one real
 module 1:
 
 1.The chat page sends messages to the /api/chat endpoint in main.py. That endpoint calls the handle() function in handler.py. The handler then calls call_gemini() in gemini_client.py to get answers from Gemini. After that, it returns the reply along with counts and timing back to the UI. Each part has a job. The UI is responsible for showing the information. The server handles routing the requests. The handler manages the flow between components. The Gemini client takes care of making the AI call and handling retries. I built the call_gemini() function myself. The other parts were already made. 
-
 2.
 3.
-
 4.I noticed that the Gemini API automatically retries failed requests up to three times. The Gemini API waits one second before the retry and up to four seconds before the second retry. While testing, I saw a 429 rate limit error,. The retry mechanism handled it successfully. If all three attempts fail, the Gemini API displays a message, asking the user to try again later.
-
 5.The model only gets the workers question and a system prompt. We pull the API key from.env with os.getenv("GEMINI_API_KEY"). It is never written to logs or printed anywhere. The workers ID and name sit in handler.py for There were no keys in any committed file. The test data you see in the CLI output (worker E012 asking "What is FinnacleDesk?") comes from a s is not real worker data.
-
 6.
 7.My CLI test (uv run ask.py "What is FinnacleDesk?" --as E012) returned 44 input tokens, 38 output tokens (82 total) in 2.61 seconds. The LangSmith @traceable decorator records these counts, which Google charges for. The function returns usage_metadata with the exact counts from response.usage_metadata - I never estimate them because LangSmith calculates cost from these numbers. The token counts appear under every reply in the chat page's "steps" section.
-
 8.I built the call_gemini() function body in gemini_client.py following the G.U.I.D.E. classroom workflow. The workflow had three phases: Discover (requirements, execution plan), Build (code generation plan, implementation), and Deploy (finish and commit). I answered verification questions about edge cases like empty responses and retry behavior, then wrote requirements covering 4 functional requirements and 3 guardrails. After approval at each stage, I implemented the function using an inner function with tenacity's @retry decorator, extracted token counts from response.usage_metadata and mapped them to the format LangSmith expects. All 6 unit tests passed, the CLI returned a real Gemini answer with 82 tokens, and check.py validated the full system. The commit e2ed5cb includes the code and all documentation in guide-docs/ (audit trail, requirements, plans), creating a complete record of decisions and implementation for my portfolio.
 
 
 Module 2 :
 
 1.
-2.
+2.I validate AI-generated answers by verifying the evidence that is fetched, citation validation, and evaluation verification. I ensure that all IDs of the rules cited exist and support the generated answers. In addition, I validate the answers in code form to prevent fake references. Lastly, I validate the evaluations by comparing the expected answers and test cases
 3.
 4.
 5.
-6.
-7.
+6.- Exponential Backoff: Takes care of API retries.
+- Vector Similarity Search + Top-K: Fetches relevant rules in the handbook.
+- Hash Set: Checks rule ID validity and identifies duplicates quickly (O(1) on average for lookups).
+- Directed Graph: Manages the flow of AI agent's operation.
+- Regex: Validates employee IDs prior to AI handling.
+- Decision Table: Holds business rules separate from the code.
+- Finite State Machine: Manages transition of claim statuses.
+- Conditional Database Update + Hash: Prevents duplicates and finds modified links.
+
+7.I built three functions in Module 2:
+- split_into_rules() – Splits the handbook into 12 passages.
+- search() – Retrieves the top 5 relevant passages using embeddings and cosine similarity.
+- found_rule_ids() – Removes hallucinated rule IDs.
