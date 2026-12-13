@@ -80,13 +80,28 @@ Module 3a:
 8. I built get_my_expense_claims(), and the MCP session code, call_tool() and the tests were already given. Using G.U.I.D.E., I first wrote 5 requirements and 3 guardrails, then planned and coded it, and all 5 tests passed. Kiro's notes are in guide-history/module-3a/.
 
 
-2. 
-3. The agent can't look into another employee's data, because guard.py refuses any message with someone else's staff ID before any AI call. It also stops after 4 AI calls (MAX_AI_CALLS), so a confused model can't keep spending money. test_the_agent_stops_after_four_ai_calls checks this with a fake model that never stops on its .
-4. 
-5. 
-6.  The agent is a LangGraph graph with a model step and a tool step. If the model asks for a tool and the limit isn't reached, it goes to the tool step and back; otherwise it ends. This keeps the path easy to test and stops endless loops, and the guard uses a simple regex to find staff IDs.
-7. In the test, one successful run took 2 AI calls, one to ask for the tool and one to answer. It used 240 tokens (200 in, 40 out), and each call took about 0.01 seconds. These are fake model numbers, so they don't show the real cost or speed.
-8. I built guard.py and agent.py, while the handler, model and MCP helpers and tests were given. I followed G.U.I.D.E. from requirements to code, and all 12 tests passed (commit c1f4625). I accepted Kiro's suggestions to ignore upper or lower case in IDs and to return an empty reply at the limit.
+
+Module 3b:
+
+1. I added the agent in agent.py, so a message now goes from the chat page to main.py, handler.py, guard.py and then the agent. The agent calls Gemini through model_tools.py and the tools through mcp_runtime.py. I didn't add conversation memory, so each message stands alone and the agent loop is easier to learn.
 
 
+  3. The agent can't look into another employee's data, because guard.py refuses any message with someone else's staff ID before any AI call. It also stops after 4 AI calls (MAX_AI_CALLS), so a confused model can't keep spending money. test_the_agent_stops_after_four_ai_calls checks this with a fake model that never stops on its own.
+4.
+5.
+6 The agent is a LangGraph graph with a model step and a tool step. If the model asks for a tool and the limit isn't reached, it goes to the tool step and back; otherwise it ends. This keeps the path easy to test and stops endless loops, and the guard uses a simple regex to find staff IDs.
 
+ 7 In the test, one successful run took 2 AI calls, one to ask for the tool and one to answer. It used 240 tokens (200 in, 40 out), and each call took about 0.01 seconds. These are fake model numbers, so they don't show the real cost or speed.
+
+8 I built guard.py and agent.py, while the handler, model and MCP helpers and tests were given. I followed G.U.I.D.E. from requirements to code, and all 12 tests passed (commit c1f4625). I accepted Kiro's suggestions to ignore upper or lower case in IDs and to return an empty reply at the limit.
+
+Module 4:
+
+1.
+2.
+3. The AI doesn't decide the claim; the code in decide_claim() does. It always runs all three checks: meal limit (FIN-001), deadline (FIN-003) and duplicate (FIN-008). A duplicate or late claim is refused, while an over-limit meal or a missing grade goes to a manager. If everything passes, it is approved under AUTO-001. When a claim is both late and a duplicate, FIN-008 wins, as in test_a_duplicate_wins_over_the_deadline.
+4.
+5.
+6. The limits sit in a rule card that works as a decision table, so I can change a limit without touching the code. For duplicates, I build a set of (vendor, date) pairs from the employee's earlier claims. Building it takes O(n) once, and checking the new claim is O(1) on average. I also clean vendor names by trimming spaces and ignoring capitals, so "Cafe  Aroma" and "CAFE AROMA" match. A new employee has an empty set, so their first claim isn't flagged.
+7. One claim took [___] tokens ([___] in, [___] out) and [___] seconds, and cost [___] in LangSmith. The rule checks are plain Python, so they use no AI tokens themselves. Any tokens come from the AI calls around the decision. This also means the same inputs always give the same decision.
+8. I built decide_claim(), which returns the decision, the rule that decided it and a list of all three checks. Before coding, I settled the tricky cases, such as two rules failing together or a missing grade. For a missing grade, the check records that the grade wasn't found, so the manager knows why the claim reached them. I also made sure the function uses no randomness or outside calls, which makes it easy to test. [___] tests passed (commit [___]).
