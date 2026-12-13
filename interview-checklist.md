@@ -1,4 +1,4 @@
-# Your interview checklist
+  # Your interview checklist
 
 Eight questions an interviewer is likely to ask about a project like this. At the end of each module, fill in the rows that module covers, **from your own build**: the file that does it, what you saw in a done check, and one number from the steps under a reply or from LangSmith. By the end of Module 6, this page is your script.
 
@@ -70,14 +70,23 @@ Module 2 :
 
 Module 3a:
 
-Module 3a:
-
 1. In this module I added one tool, get_my_expense_claims, in finnacle_mcp_server/server.py. It runs in the MCP server, which is a separate process that talks over stdio, so the tool code doesn't get mixed up with the desk code. I wouldn't add any more layers, since MCP already keeps the two apart.
-
-2. 3. The claims tool doesn't take any input, so the model has no way to ask for someone else's claims. The employee ID comes from the desk through ctx.request_context.meta.asker_id, and test_the_tool_takes_no_inputs() checks this. When I tested as E017, I only got E017's claim, EXP-00.
-
-4. 5. The tool reads data/expense_claims.csv but only sends back the claims of the person asking, so nobody else's rows reach the model. If there's no asker ID, it refuses the call. I checked this with test_a_call_with_no_asker_is_refus
-
-6. 7. In the agent test, one claims question needed 2 AI calls and 1 tool call, with 240 tokens (200 in, 40 out). These numbers are from a fake model, because I hit the API quota when I tried the real one.
+2. 
+3. The claims tool doesn't take any input, so the model has no way to ask for someone else's claims. The employee ID comes from the desk through ctx.request_context.meta.asker_id, and test_the_tool_takes_no_inputs() checks this. When I tested as E017, I only got E017's claim, EXP-0033.
+4. 
+5. The tool reads data/expense_claims.csv but only sends back the claims of the person asking, so nobody else's rows reach the model. If there's no asker ID, it refuses the call. I checked this with test_a_call_with_no_asker_is_refused.
+6. 
+7. In the agent test, one claims question needed 2 AI calls and 1 tool call, with 240 tokens (200 in, 40 out). These numbers are from a fake model, because I hit the API quota when I tried the real one.
 8. I built get_my_expense_claims(), and the MCP session code, call_tool() and the tests were already given. Using G.U.I.D.E., I first wrote 5 requirements and 3 guardrails, then planned and coded it, and all 5 tests passed. Kiro's notes are in guide-history/module-3a/.
+
+
+2. 
+3. The agent can't look into another employee's data, because guard.py refuses any message with someone else's staff ID before any AI call. It also stops after 4 AI calls (MAX_AI_CALLS), so a confused model can't keep spending money. test_the_agent_stops_after_four_ai_calls checks this with a fake model that never stops on its .
+4. 
+5. 
+6.  The agent is a LangGraph graph with a model step and a tool step. If the model asks for a tool and the limit isn't reached, it goes to the tool step and back; otherwise it ends. This keeps the path easy to test and stops endless loops, and the guard uses a simple regex to find staff IDs.
+7. In the test, one successful run took 2 AI calls, one to ask for the tool and one to answer. It used 240 tokens (200 in, 40 out), and each call took about 0.01 seconds. These are fake model numbers, so they don't show the real cost or speed.
+8. I built guard.py and agent.py, while the handler, model and MCP helpers and tests were given. I followed G.U.I.D.E. from requirements to code, and all 12 tests passed (commit c1f4625). I accepted Kiro's suggestions to ignore upper or lower case in IDs and to return an empty reply at the limit.
+
+
 
