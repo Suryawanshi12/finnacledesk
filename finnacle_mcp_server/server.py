@@ -5,6 +5,7 @@ the tool's name, its description (the docstring) and its inputs (the parameters)
 so write the description for the model: what the tool returns, and in what format.
 """
 
+import csv
 import json
 import logging
 from typing import Annotated
@@ -51,4 +52,51 @@ def search_handbook(
     return json.dumps(handbook_search.search(checked.question), ensure_ascii=False)
 
 
+class GetMyExpenseClaimsInput(BaseModel):
+    """Input model for get_my_expense_claims: no fields, so the model cannot name an employee."""
+    pass
+
+
 # Module 3a: add the get_my_expense_claims tool below this line.
+
+@mcp.tool()
+def get_my_expense_claims(ctx: Context) -> str:
+    """Get the calling employee's expense claims.
+
+    This tool takes no input. It returns the expense claims of the employee who is asking,
+    sorted by expense date (newest first), as a JSON array.
+
+    Returns: JSON array of expense claim objects. Each claim has these fields:
+    - claim_id: string, the claim's unique ID (e.g. "EXP-0033")
+    - employee_id: string, the employee who made the claim (e.g. "E017")
+    - expense_date: string in YYYY-MM-DD format, when the expense occurred
+    - vendor: string, where the expense was made
+    - category: string, type of expense (e.g. "meal", "local_conveyance")
+    - amount: integer, expense amount in rupees
+    - status: string, claim status (e.g. "approved", "pending")
+    - decided_by: string, who approved/rejected the claim (empty if pending)
+    - submitted_on: string in YYYY-MM-DD format, when the claim was submitted
+    """
+    # Read who is asking from the request metadata (set by the desk, never by the AI model)
+    asker_id = asker_id_from(ctx)
+    if asker_id is None:
+        raise ValueError("No asker_id in request metadata")
+
+    # Read all expense claims from CSV
+    with open("data/expense_claims.csv", "r", encoding="utf-8") as f:
+        reader = csv.DictReader(f)
+        all_claims = list(reader)
+
+    # Filter to only the asker's claims
+    my_claims = [claim for claim in all_claims if claim["employee_id"] == asker_id]
+
+    # Sort by expense_date descending (newest first)
+    my_claims.sort(key=lambda c: c["expense_date"], reverse=True)
+
+    # Convert amount from string to integer
+    for claim in my_claims:
+        claim["amount"] = int(claim["amount"])
+
+    logger.info("get_my_expense_claims called by %s, returning %d claims", asker_id, len(my_claims))
+    return json.dumps(my_claims, ensure_ascii=False)
+
