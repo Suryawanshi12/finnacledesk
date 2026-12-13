@@ -19,6 +19,7 @@ import handler
 HANDBOOK = Path(__file__).parent.parent / "handbook" / "finance-policy.md"
 
 
+
 def rules_from_saved_handbook():
     return build_index.split_into_rules(build_index.clean_markdown(HANDBOOK.read_text(encoding="utf-8")))
 
