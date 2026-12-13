@@ -66,3 +66,18 @@ Module 2 :
 - split_into_rules() – Splits the handbook into 12 passages.
 - search() – Retrieves the top 5 relevant passages using embeddings and cosine similarity.
 - found_rule_ids() – Removes hallucinated rule IDs.
+
+
+Module 3a:
+
+Module 3a:
+
+1. In this module I added one tool, get_my_expense_claims, in finnacle_mcp_server/server.py. It runs in the MCP server, which is a separate process that talks over stdio, so the tool code doesn't get mixed up with the desk code. I wouldn't add any more layers, since MCP already keeps the two apart.
+
+2. 3. The claims tool doesn't take any input, so the model has no way to ask for someone else's claims. The employee ID comes from the desk through ctx.request_context.meta.asker_id, and test_the_tool_takes_no_inputs() checks this. When I tested as E017, I only got E017's claim, EXP-00.
+
+4. 5. The tool reads data/expense_claims.csv but only sends back the claims of the person asking, so nobody else's rows reach the model. If there's no asker ID, it refuses the call. I checked this with test_a_call_with_no_asker_is_refus
+
+6. 7. In the agent test, one claims question needed 2 AI calls and 1 tool call, with 240 tokens (200 in, 40 out). These numbers are from a fake model, because I hit the API quota when I tried the real one.
+8. I built get_my_expense_claims(), and the MCP session code, call_tool() and the tests were already given. Using G.U.I.D.E., I first wrote 5 requirements and 3 guardrails, then planned and coded it, and all 5 tests passed. Kiro's notes are in guide-history/module-3a/.
+
