@@ -105,3 +105,14 @@ Module 4:
 6. The limits sit in a rule card that works as a decision table, so I can change a limit without touching the code. For duplicates, I build a set of (vendor, date) pairs from the employee's earlier claims. Building it takes O(n) once, and checking the new claim is O(1) on average. I also clean vendor names by trimming spaces and ignoring capitals, so "Cafe  Aroma" and "CAFE AROMA" match. A new employee has an empty set, so their first claim isn't flagged.
 7. One claim took [___] tokens ([___] in, [___] out) and [___] seconds, and cost [___] in LangSmith. The rule checks are plain Python, so they use no AI tokens themselves. Any tokens come from the AI calls around the decision. This also means the same inputs always give the same decision.
 8. I built decide_claim(), which returns the decision, the rule that decided it and a list of all three checks. Before coding, I settled the tricky cases, such as two rules failing together or a missing grade. For a missing grade, the check records that the grade wasn't found, so the manager knows why the claim reached them. I also made sure the function uses no randomness or outside calls, which makes it easy to test. [___] tests passed (commit [___]).
+
+Module 5:
+
+1.
+2.
+3. The agent can't approve a claim that's waiting for review; only a manager can, through a signed link. Each link carries an HMAC-SHA256 signature made with a 32-byte secret key in approval.key, which only the desk holds. The signature covers the claim ID, the decision and the expiry time, so changing any of them breaks it. check_token() in links.py rebuilds the signature and compares it using hmac.compare_digest() instead of ==, which guards against timing attacks. When I changed one character in a link, it came back as "invalid".
+4.
+5.
+6. A claim works like a small state machine: it waits in manager_review, then moves to approved or rejected, and it can't go back. record_decision() enforces this with one UPDATE that only changes a claim whose status is still manager_review. The database checks and updates in a single step, so two clicks at the same moment can't both win. If 1 row changes, that was the first decision; if 0 rows change, the claim was already decided. The signature on the link works alongside this, so an edited link is refused before anything is saved.
+7.
+8. I built four functions in links.py: sign(), make_token(), check_token() and record_decision(). The approval pages, key handling and locked tests were already given. I followed G.U.I.D.E., writing 4 requirements and 2 guardrails, then a plan, before any code. All 9 Module 5 tests passed, 59 including earlier modules (commit 0fd1256). When I used the same Approve link twice, I got "Decision recorded: approved" and then "Decision already recorded". Kiro suggested refreshing links that expire during review, and I noted it for later.
