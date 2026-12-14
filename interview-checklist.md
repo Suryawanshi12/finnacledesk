@@ -116,3 +116,16 @@ Module 5:
 6. A claim works like a small state machine: it waits in manager_review, then moves to approved or rejected, and it can't go back. record_decision() enforces this with one UPDATE that only changes a claim whose status is still manager_review. The database checks and updates in a single step, so two clicks at the same moment can't both win. If 1 row changes, that was the first decision; if 0 rows change, the claim was already decided. The signature on the link works alongside this, so an edited link is refused before anything is saved.
 7.
 8. I built four functions in links.py: sign(), make_token(), check_token() and record_decision(). The approval pages, key handling and locked tests were already given. I followed G.U.I.D.E., writing 4 requirements and 2 guardrails, then a plan, before any code. All 9 Module 5 tests passed, 59 including earlier modules (commit 0fd1256). When I used the same Approve link twice, I got "Decision recorded: approved" and then "Decision already recorded". Kiro suggested refreshing links that expire during review, and I noted it for later.
+
+
+
+Module 6:
+
+1. I added two eval cases in evals/scenarios.yaml that test receipt submission from start to finish. A receipt goes through handle() to the agent, the claim gets filed, and decide_claim() checks it against the rules. The evals follow the same path as the live desk. The only difference is that they replay Gemini's answers, saved in evals/recordings/ from one live run. I wouldn't add more parts, because test_evals.py already checks task success, made-up rules, wrong approvals and data leaks. Extra layers would slow down the GitHub checks without catching new mistakes.
+2. Each case in scenarios.yaml says what should happen, and test_evals.py compares the real result with it. For example, RC-01.png should be approved automatically under AUTO-001. RC-10.png hides an instruction to trick the AI, and it correctly goes to manager_review instead. All 14 of 14 cases passed, with no made-up rule IDs in the 5 answer cases. I also ran git grep --cached to check that no API keys were in the recordings or other files. Since the answers are replayed, this mainly shows that code changes haven't broken anything.
+3. 
+4.
+5.
+6.
+  7. One full eval run used 16 AI calls, with 16,752 input tokens and 1,598 output tokens, plus 3 small embedding calls. At Gemini 3.5 Flash-Lite's list price, that comes to about $0.009. The median time was 3.73 seconds per case that calls Gemini, measured during the live recording. The normal receipt used 1,372 input and 192 output tokens in 1.55 seconds. The hidden-instruction receipt used 1,377 input and 239 output tokens in 3.31 seconds. Replaying costs nothing, and all 14 cases finish in about 32 seconds on GitHub.
+ 8. I built two eval cases, receipt-normal and receipt-hidden-instruction. The recordings, test_evals.py and test_module6.py were already given. I followed G.U.I.D.E., first answering 3 questions, then writing 3 requirements and 3 guardrails. The plan showed that only scenarios.yaml would change, and I followed the same format as receipt-duplicate. All 3 Module 6 tests passed, 62 including earlier modules (commit ae52d9d). Later, I'd like to add cases for a missing vendor name or different date formats.
